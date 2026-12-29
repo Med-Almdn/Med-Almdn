@@ -1,0 +1,36 @@
+# Redraws the desk at the top of the README with the latest commits.
+# The picture goes to its own branch, "live", which only ever holds one commit, so main stays clean.
+name: Draw the desk
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desk
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/draw.mjs desk
+      - name: Save the picture to the live branch
+        run: |
+          mkdir "$RUNNER_TEMP/live"
+          cp art/desk.svg "$RUNNER_TEMP/live/"
+          cd "$RUNNER_TEMP/live"
+          git init -q -b live
+          git add desk.svg
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm 'Draw the desk'
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live
